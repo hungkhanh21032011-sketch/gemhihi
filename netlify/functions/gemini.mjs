@@ -11,7 +11,7 @@ export default async (req) => {
   recent.push(now); hits.set(ip, recent);
   if (hits.size > 2000) hits.clear();
   const raw = await req.text();
-  if (raw.length > 400000) return new Response("Payload too large", { status: 413 });
+  if (raw.length > 5_500_000) return new Response("Payload too large", { status: 413 });
   const { model, ...body } = JSON.parse(raw);
   if (!MODELS.includes(model)) return Response.json({ error: { message: "Model không được phép" } }, { status: 400 });
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
