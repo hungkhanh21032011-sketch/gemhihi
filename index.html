@@ -528,11 +528,11 @@
                             <div class="dev-only grid grid-cols-1 gap-1.5">
                                 <div>
                                     <label for="model-fast-input" class="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">Model Nhanh (định nghĩa / router)</label>
-                                    <input id="model-fast-input" type="text" placeholder="gemini-3.8-flash" class="w-full min-h-[36px] px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500 text-[11.5px]">
+                                    <input id="model-fast-input" type="text" placeholder="gemini-3.5-flash-lite" class="w-full min-h-[36px] px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500 text-[11.5px]">
                                 </div>
                                 <div>
                                     <label for="model-deep-input" class="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">Model Suy luận sâu (chứng minh / ảnh khó)</label>
-                                    <input id="model-deep-input" type="text" placeholder="gemini-3.8-flash" class="w-full min-h-[36px] px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500 text-[11.5px]">
+                                    <input id="model-deep-input" type="text" placeholder="gemini-3.5-flash-lite" class="w-full min-h-[36px] px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500 text-[11.5px]">
                                     <span class="block text-[10px] text-slate-400 mt-0.5">Tự fallback về Model Nhanh nếu model sâu trả lỗi 404.</span>
                                 </div>
                             </div>
@@ -1043,7 +1043,7 @@
         // 1. CẤU HÌNH, ĐA TRÍ TUỆ & 6 ENGINE CHUYÊN BIỆT
         // ==========================================
         const apiKey = ""; // Runtime Canvas key (để trống khi deploy công khai)
-        const DEFAULT_FAST_MODEL = "gemini-3.8-flash";
+        const DEFAULT_FAST_MODEL = "gemini-3.5-flash-lite";
         const GEMINI_TIMEOUT_MS = 45000;
         // Chỉ điền (ví dụ "/api/gemini") khi ĐÃ deploy máy chủ trung gian giữ key, có giới hạn model và số lượt gọi.
         // Để trống = dùng key nhập trong app, chưa có key thì chạy Offline.
@@ -1058,7 +1058,7 @@
         })();
         document.documentElement.classList.toggle("dev", DEV_MODE);
         const GEMINI_RETRY_STATUS = [429, 500, 502, 503, 504];
-        const GEMINI_MODEL_POOL = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+        const GEMINI_MODEL_POOL = ["gemini-3.5-flash-lite"];
         const GEMINI_FALLBACK_STATUS = [400, 404, 429, 500, 502, 503, 504];
         const GEMINI_ERROR_HINTS = {
             400: "Yêu cầu không hợp lệ (kiểm tra tên model)",
@@ -1318,6 +1318,8 @@
 
                 const st = JSON.parse(localStorage.getItem(KEYS.SETTINGS) || "null");
                 if (st && typeof st === "object") settings = Object.assign(settings, st);
+                // Chuyển cài đặt cũ đã lưu trên máy sang model mới
+                ["fastModel", "deepModel"].forEach((k) => { if (settings[k] === "gemini-3.8" + "-flash") settings[k] = DEFAULT_FAST_MODEL; });
 
                 const mt = JSON.parse(localStorage.getItem(KEYS.METRICS) || "null");
                 if (mt && typeof mt === "object") metrics = Object.assign(metrics, mt);
