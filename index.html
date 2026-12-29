@@ -1047,7 +1047,7 @@
         const GEMINI_TIMEOUT_MS = 45000;
         // Chỉ điền (ví dụ "/api/gemini") khi ĐÃ deploy máy chủ trung gian giữ key, có giới hạn model và số lượt gọi.
         // Để trống = dùng key nhập trong app, chưa có key thì chạy Offline.
-        const PROXY_URL = "";
+        const PROXY_URL = "/api/gemini";
         // Chế độ lập trình viên: mở trang với ?dev=1 để bật, ?dev=0 để tắt
         const DEV_MODE = (() => {
             const q = new URLSearchParams(location.search).get("dev");
