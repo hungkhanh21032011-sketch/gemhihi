@@ -1975,6 +1975,24 @@
             return res;
         }
 
+        // SVG không chạy được KaTeX: đổi công thức LaTeX đơn giản trong nhãn sang ký tự Unicode
+        function latexToUnicode(t) {
+            const sym = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", Delta: "Δ", theta: "θ", lambda: "λ", mu: "μ", pi: "π", rho: "ρ", omega: "ω", Omega: "Ω", cdot: "·", times: "×", pm: "±", le: "≤", leq: "≤", ge: "≥", geq: "≥", neq: "≠", approx: "≈", circ: "°", to: "→", rightarrow: "→", Rightarrow: "⇒", perp: "⊥", parallel: "∥", angle: "∠", triangle: "△", infty: "∞" };
+            const sub = { "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄", "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉", "+": "₊", "-": "₋" };
+            const sup = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "+": "⁺", "-": "⁻", "°": "°" };
+            const script = (map, mark) => (m, a, b) => { const v = a ?? b; return [...v].every((c) => map[c]) ? [...v].map((c) => map[c]).join("") : mark + v; };
+            const convert = (x) => x
+                .replace(/\\(?:vec|overrightarrow)\s*(?:\{([^{}]*)\}|([A-Za-z]))/g, (m, a, b) => (a ?? b) + "\u20D7")
+                .replace(/\\(?:text|mathrm|mathbf)\s*\{([^{}]*)\}/g, "$1")
+                .replace(/\\d?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1)/($2)")
+                .replace(/\\sqrt\s*\{([^{}]*)\}/g, "√($1)")
+                .replace(/\\([A-Za-z]+)/g, (m, n) => sym[n] ?? n)
+                .replace(/\^\s*(?:\{([^{}]*)\}|([0-9+\-°]))/g, script(sup, "^"))
+                .replace(/_\s*(?:\{([^{}]*)\}|([0-9A-Za-z]))/g, script(sub, "_"))
+                .replace(/[{}]/g, "");
+            return t.replace(/\$\$?([^$]+)\$\$?/g, (m, x) => convert(x));
+        }
+
         // Sanitize SVG chống XSS khi hiển thị hình minh họa từ AI
         function sanitizeSvg(rawSvg) {
             try {
@@ -2003,6 +2021,9 @@
                     });
                     node = walker.nextNode();
                 }
+                svgEl.querySelectorAll("text, tspan, title").forEach((el) => {
+                    el.childNodes.forEach((n) => { if (n.nodeType === 3) n.nodeValue = latexToUnicode(n.nodeValue); });
+                });
                 return new XMLSerializer().serializeToString(svgEl);
             } catch (e) {
                 return null;
@@ -3998,6 +4019,7 @@
                 : "CHẾ ĐỘ SƯ PHẠM HIỆN TẠI: **Lời giải chi tiết** — Trình bày từng bước rõ ràng, thay ngược kiểm chứng và giải thích các bẫy hay nhầm.";
 
             const parts = [BASE_SYSTEM_INSTRUCTION, modeText];
+            parts.push('QUY TẮC VẼ SVG: có xmlns và viewBox="0 0 600 360". Trong <text> KHÔNG dùng LaTeX hay dấu $, chỉ dùng ký tự Unicode (ví dụ F⃗₁, α, ²). Vectơ/lực phải có đầu mũi tên bằng <marker>, đúng điểm đặt, phương, chiều; hai lực trực đối phải cùng giá, ngược chiều, dài bằng nhau và đặt lên hai vật khác nhau. Nhãn đặt ở chỗ trống, không đè lên hình, đường hay nhãn khác, không tràn khỏi viewBox. Hình đơn giản, đúng bản chất, người vẽ dạng hình que.');
 
             const pInfo = [
                 profile.name && `Tên học sinh: ${profile.name}`,
@@ -5569,10 +5591,10 @@
         function lsForm() {
             document.getElementById("ls-dialog-title").textContent = "🧭 Khảo sát phong cách học (3 phút)";
             const body = document.getElementById("ls-body");
-            const radioRow = (name, idx, label) => `<label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-400 cursor-pointer transition min-h-[44px]"><input type="radio" name="${name}" value="${idx}" class="mt-0.5 accent-indigo-600 w-4 h-4 shrink-0"><span class="text-xs sm:text-[13px] leading-snug">${escapeHtml(label)}</span></label>`;
+            const radioRow = (name, idx, label, type = "radio") => `<label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-400 cursor-pointer transition min-h-[44px]"><input type="${type}" name="${name}" value="${idx}" class="mt-0.5 accent-indigo-600 w-4 h-4 shrink-0"><span class="text-xs sm:text-[13px] leading-snug">${escapeHtml(label)}</span></label>`;
             body.innerHTML = `<form id="ls-form" class="space-y-5">
                 <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Kết quả giúp <strong>Gemhihi</strong> cá nhân hóa cách giảng và tự động lọc 3 thế mạnh trong mục <strong>8 loại hình trí thông minh</strong>.</p>
-                <div class="space-y-3"><h3 class="font-extrabold text-sm text-indigo-700 dark:text-indigo-300">1. Kênh tiếp thu (VARK)</h3>${LSV.map(([q, os], i) => `<div class="space-y-1.5"><div class="font-semibold text-xs sm:text-[13px]">${i + 1}. ${escapeHtml(q)}</div><div class="grid grid-cols-1 gap-1.5">${shuffleArr(os.map((o, j) => [o, j])).map(([o, j]) => radioRow(`v${i}`, j, o)).join("")}</div></div>`).join("")}</div>
+                <div class="space-y-3"><h3 class="font-extrabold text-sm text-indigo-700 dark:text-indigo-300">1. Kênh tiếp thu (VARK)</h3><p class="text-[11px] text-slate-500 dark:text-slate-400">Mỗi câu có thể chọn nhiều đáp án.</p>${LSV.map(([q, os], i) => `<div class="space-y-1.5"><div class="font-semibold text-xs sm:text-[13px]">${i + 1}. ${escapeHtml(q)}</div><div class="grid grid-cols-1 gap-1.5">${shuffleArr(os.map((o, j) => [o, j])).map(([o, j]) => radioRow(`v${i}`, j, o, "checkbox")).join("")}</div></div>`).join("")}</div>
                 <div class="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-700"><h3 class="font-extrabold text-sm text-purple-700 dark:text-purple-300">2. Xu hướng tính cách học (MBTI tham khảo)</h3>${LSM.map(([q, os], i) => `<div class="space-y-1.5"><div class="font-semibold text-xs sm:text-[13px]">${i + 1}. ${escapeHtml(q)}</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${os.map((o, j) => radioRow(`m${i}`, j, o)).join("")}</div></div>`).join("")}</div>
                 <div class="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-700"><h3 class="font-extrabold text-sm text-emerald-700 dark:text-emerald-300">3. Em hay làm gì tự nhiên nhất? (chọn tối đa 3)</h3><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${LSI.map((name) => `<label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-400 cursor-pointer text-xs min-h-[44px]"><input type="checkbox" name="mi" value="${escapeHtml(name)}" class="accent-emerald-600 w-4 h-4 shrink-0 mt-0.5"><span><b>${escapeHtml(name)}</b><br><span class="opacity-70">${escapeHtml(MI_HINTS[name] || "")}</span></span></label>`).join("")}<label class="sm:col-span-2 flex items-start gap-2 p-2.5 rounded-xl border-2 border-dashed border-emerald-300 dark:border-emerald-500/50 cursor-pointer text-xs min-h-[44px]"><input type="checkbox" name="mi-unsure" value="1" class="accent-emerald-600 w-4 h-4 shrink-0 mt-0.5"><span><b>Mình chưa chắc</b><br><span class="opacity-70">Không sao! Gemhihi sẽ cho em thử nhiều cách và dựa vào kết quả làm bài để gợi ý.</span></span></label></div><p id="ls-mi-hint" class="text-[11px] text-slate-500">Đã chọn: 0/3 thế mạnh.</p></div>
                 <div class="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-700"><h3 class="font-extrabold text-sm text-amber-700 dark:text-amber-300">4. Suy luận nhanh (2 câu)</h3>${LSP.map((item, i) => `<div class="space-y-1.5"><div class="font-semibold text-xs sm:text-[13px]">${i + 1}. ${escapeHtml(item.q)}</div><div class="grid grid-cols-1 gap-1.5">${item.opts.map((o, j) => radioRow(`p${i}`, j, o)).join("")}</div></div>`).join("")}</div>
@@ -5599,7 +5621,7 @@
                 e.preventDefault();
                 const err = document.getElementById("ls-err");
                 const v = [0, 0, 0, 0];
-                for (let i = 0; i < LSV.length; i++) { const c = form.querySelector(`input[name="v${i}"]:checked`); if (!c) { err.textContent = "Bạn hãy trả lời hết phần 1 (VARK) nhé!"; err.classList.remove("hidden"); return; } v[Number(c.value)]++; }
+                for (let i = 0; i < LSV.length; i++) { const cs = form.querySelectorAll(`input[name="v${i}"]:checked`); if (!cs.length) { err.textContent = "Bạn hãy trả lời hết phần 1 (VARK) nhé!"; err.classList.remove("hidden"); return; } cs.forEach((c) => v[Number(c.value)]++); }
                 const letters = [["E", "I"], ["S", "N"], ["T", "F"], ["J", "P"]];
                 let mb = "";
                 for (let i = 0; i < LSM.length; i++) { const c = form.querySelector(`input[name="m${i}"]:checked`); if (!c) { err.textContent = "Bạn hãy trả lời hết phần 2 nhé!"; err.classList.remove("hidden"); return; } mb += letters[i][Number(c.value)]; }
